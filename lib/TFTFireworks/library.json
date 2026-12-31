@@ -1,0 +1,14 @@
+{
+  "name": "TFTFireworks",
+  "version": "1.0.0",
+  "license": "MIT",
+  "homepage": "https://github.com/xster555/TFT_Firework",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xster555/TFT_Firework.git"
+  },
+  "keywords": ["esp32", "arduino", "tft_espi", "amoled", "fireworks", "animation"],
+  "description": "Resolution-aware fireworks and a fire dragon for Arduino displays using TFT_eSPI",
+  "frameworks": "arduino",
+  "dependencies": { "bodmer/TFT_eSPI": "^2.5.43" }
+}
