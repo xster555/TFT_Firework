@@ -697,28 +697,52 @@ void Fireworks::explode(float x, float y, uint16_t color, uint8_t style) {
   addFlash(x, y, 15.0f, 0.32f, color);
 
   if (style == FAN_RING) {
-    // Compact rings leave room for the neighbouring colours.
+    // Draw the outline first so a busy sky can drop the inner sparks.
     for (int i = 0; i < 32; ++i) {
       float a = 6.2831853f * i / 32;
-      addParticle(x, y, cosf(a) * 31, sinf(a) * 31, 1.65f,
+      addParticle(x, y, cosf(a) * 34, sinf(a) * 34, 1.85f,
                   color, FW_STREAK, SHAPE_GRAVITY);
+    }
+    // Keep room for the remaining fan outlines and the centre star.
+    int needed = 24;
+    for (const Shell &s : _shells) {
+      if (s.used && s.style == FAN_RING) needed += 32;
+      if (s.used && s.style == FAN_STAR) needed += 60;
+    }
+    if (_particleCount + needed > FW_MAX_PARTICLES) return;
+    const uint16_t petal = lerpCol(color, 0xFFFF, 80);
+    for (int i = 0; i < 16; ++i) {
+      float a = 6.2831853f * (i + 0.25f) / 16;
+      float speed = i % 2 ? 23.0f : 16.0f;
+      addParticle(x, y, cosf(a) * speed, sinf(a) * speed, 1.55f,
+                  petal, FW_STREAK, SHAPE_GRAVITY);
+    }
+    for (int i = 0; i < 8; ++i) {
+      float a = 6.2831853f * i / 8;
+      addParticle(x, y, cosf(a) * 8, sinf(a) * 8, 1.15f,
+                  0xFFEE, FW_SPARK, SHAPE_GRAVITY);
     }
     return;
   }
   if (style == FAN_STAR) {
-    // Trace the ten straight edges with six sparks each.
-    float vx = 0, vy = -68;
-    for (int edge = 1; edge <= 10; ++edge) {
-      float a = edge * 0.62831853f;
-      float radius = edge % 2 ? 29.0f : 68.0f;
-      float nx = sinf(a) * radius, ny = -cosf(a) * radius;
-      for (int j = 0; j < 6; ++j) {
-        float t = j / 6.0f;
-        addParticle(x, y, vx + t * (nx - vx), vy + t * (ny - vy),
-                    1.35f, color, FW_STREAK, SHAPE_GRAVITY);
+    // Nest a smaller, brighter star inside the gold outline.
+    for (int layer = 0; layer < 2; ++layer) {
+      int n = layer ? 3 : 6;
+      if (layer && _particleCount + 10 * n > FW_MAX_PARTICLES) break;
+      float scale = layer ? 0.52f : 1.0f;
+      float vx = 0, vy = -68 * scale;
+      for (int edge = 1; edge <= 10; ++edge) {
+        float a = edge * 0.62831853f;
+        float radius = (edge % 2 ? 29.0f : 68.0f) * scale;
+        float nx = sinf(a) * radius, ny = -cosf(a) * radius;
+        for (int j = 0; j < n; ++j) {
+          float t = float(j) / n;
+          addParticle(x, y, vx + t * (nx - vx), vy + t * (ny - vy),
+                      1.45f, layer ? 0xFFEE : color, FW_STREAK, SHAPE_GRAVITY);
+        }
+        vx = nx;
+        vy = ny;
       }
-      vx = nx;
-      vy = ny;
     }
     return;
   }
@@ -1846,8 +1870,8 @@ void Fireworks::update() {
     s.trailHead = (uint8_t)((s.trailHead + 1) % FW_TRAIL);
     if (s.trailLen < FW_TRAIL) s.trailLen++;
     if ((int32_t)(now - s.fuseAt) >= 0) {
-      explode(s.x, s.y, s.color, s.style);
       s.used = false;
+      explode(s.x, s.y, s.color, s.style);
     }
   }
 

@@ -306,8 +306,8 @@ static void checkRainbowFan() {
       clockMs += 5000;
       fw.resumeAfterMenu();
     }
-    int expected = ms < 940 ? 0 : ms < 1080 ? 64 : ms < 1220 ? 128 :
-                   ms < 1360 ? 192 : 252;
+    int expected = ms < 940 ? 0 : ms < 1080 ? 112 : ms < 1220 ? 224 :
+                   ms < 1360 ? 336 : 426;
     assert(fw._particleCount == expected);
   }
   for (int i = 0; i < 7; ++i) {
@@ -315,7 +315,24 @@ static void checkRainbowFan() {
     assert(!s.used && s.y > 0 && s.y < fw._horizon);
     assert(fabsf(s.x - (160 + (i-3)*41.6f)) < 1);
   }
-  for (int i = 192; i < 252; ++i) assert(fw._particles[i].color == 0xFEA0);
+  for (int i = 336; i < 396; ++i) assert(fw._particles[i].color == 0xFEA0);
+  for (int i = 396; i < 426; ++i) assert(fw._particles[i].color == 0xFFEE);
+  // With room only for the original outlines, preserve all six rings and star.
+  fw.clearSky();
+  while (fw._particleCount < FW_MAX_PARTICLES - 252) {
+    auto &p = fw._particles[fw._particleCount++];
+    p = {};
+    p.x = p.y = 10;
+    p.life = p.maxLife = 3;
+  }
+  assert(fw.launchRainbowFan());
+  for (int ms = 0; ms < 1360; ms += 20) {
+    clockMs += 20;
+    fw.update();
+  }
+  assert(fw._particleCount == FW_MAX_PARTICLES);
+  for (int i = FW_MAX_PARTICLES - 60; i < FW_MAX_PARTICLES; ++i)
+    assert(fw._particles[i].color == 0xFEA0);
   fw.clearSky();
   for (int i = 0; i < FW_MAX_SHELLS - 6; ++i) fw.launch();
   assert(!fw.launchRainbowFan());
